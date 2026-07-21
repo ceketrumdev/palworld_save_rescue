@@ -77,7 +77,7 @@
         targetWorldGuid = saves[0].folder_name;
       }
     } catch (err: any) {
-      showToast("Erreur lors de la détection des sauvegardes locales: " + err, "error");
+      showToast("Error detecting local saves: " + err, "error");
     } finally {
       loadingLocal = false;
     }
@@ -93,22 +93,22 @@
     const defaultName = `Palworld_Save_${save.world_name.replace(/[^a-zA-Z0-9]/g, "_")}.zip`;
     try {
       const destPath = await invoke<string | null>("save_file_dialog", {
-        title: "Enregistrer la sauvegarde exportée",
+        title: "Save Exported World",
         defaultName: defaultName,
-        filterName: "Archive ZIP (*.zip)",
+        filterName: "ZIP Archive (*.zip)",
         filterExts: ["zip"]
       });
 
       if (!destPath) return; // User canceled
 
-      showToast("Création de l'archive ZIP en cours...", "info");
+      showToast("Creating ZIP archive...", "info");
       await invoke("export_save", {
         worldPath: save.path,
         exportZipPath: destPath.endsWith(".zip") ? destPath : destPath + ".zip"
       });
-      showToast("Sauvegarde exportée avec succès !", "success");
+      showToast("Save exported successfully!", "success");
     } catch (err: any) {
-      showToast("Échec de l'exportation: " + err, "error");
+      showToast("Export failed: " + err, "error");
     }
   }
 
@@ -147,7 +147,7 @@
   function duplicateRow(row: MappingRow) {
     mappings.push({
       source_guid: row.source_guid,
-      source_name: `${row.source_name} (Copie)`,
+      source_name: `${row.source_name} (Clone)`,
       target_guid: "",
       action: "duplicate",
       target_input_type: "steamid",
@@ -166,13 +166,13 @@
   async function handlePickServerExportDir() {
     try {
       const path = await invoke<string | null>("pick_directory", {
-        title: "Sélectionner le dossier de destination pour le serveur dédié"
+        title: "Select Destination Directory for Dedicated Server"
       });
       if (path) {
         serverExportPath = path;
       }
     } catch (err: any) {
-      showToast("Erreur lors de la sélection du dossier: " + err, "error");
+      showToast("Directory selection error: " + err, "error");
     }
   }
 
@@ -180,8 +180,8 @@
   async function handlePickZip() {
     try {
       const zipPath = await invoke<string | null>("pick_file", {
-        title: "Sélectionner la sauvegarde ZIP à importer",
-        filterName: "Archive ZIP (*.zip)",
+        title: "Select ZIP Save Archive to Import",
+        filterName: "ZIP Archive (*.zip)",
         filterExts: ["zip"]
       });
 
@@ -211,10 +211,10 @@
       });
       
       currentStep = 2; // Advance to mapping step
-      showToast("Archive scannée avec succès. Configurer le mapping.", "success");
+      showToast("Archive scanned successfully. Configure player mapping.", "success");
     } catch (err: any) {
       errorMsg = err.toString();
-      showToast("Échec de l'analyse du ZIP: " + err, "error");
+      showToast("ZIP scan failed: " + err, "error");
     } finally {
       scanningZip = false;
     }
@@ -238,7 +238,7 @@
       
       if (row.action === 'remap' || row.action === 'duplicate') {
         if (!effectiveGuid) {
-          showToast(`Veuillez entrer un identifiant valide pour le joueur "${row.source_name}".`, "error");
+          showToast(`Please enter a valid ID for player "${row.source_name}".`, "error");
           applyingSwap = false;
           return;
         }
@@ -261,7 +261,7 @@
         finalSteamId = localSave.steam_id;
         finalWorldGuid = localSave.folder_name;
       } else {
-        showToast("Veuillez sélectionner une sauvegarde de destination valide.", "error");
+        showToast("Please select a valid destination save.", "error");
         applyingSwap = false;
         return;
       }
@@ -269,13 +269,13 @@
 
     if (targetSaveMode !== 'server_export') {
       if (!finalSteamId.trim() || !finalWorldGuid.trim()) {
-        showToast("Le SteamID ou le GUID du Monde ne peuvent pas être vides.", "error");
+        showToast("SteamID or World GUID cannot be empty.", "error");
         applyingSwap = false;
         return;
       }
     } else {
       if (!serverExportPath.trim()) {
-        showToast("Veuillez sélectionner un dossier de destination pour le serveur.", "error");
+        showToast("Please select a destination folder for the dedicated server.", "error");
         applyingSwap = false;
         return;
       }
@@ -284,7 +284,7 @@
     }
 
     try {
-      showToast("Application du Swap et import en cours...", "info");
+      showToast("Applying Save Swap and deploying...", "info");
       
       const destination = await invoke<string>("apply_remap", {
         tempWorldPath: scanResult.temp_world_path,
@@ -299,11 +299,11 @@
       backupPath = targetSaveMode === 'server_export' ? "" : destination.replace(finalWorldGuid, `${finalWorldGuid}_backup_*`);
       swapSuccess = true;
       currentStep = 3;
-      showToast("Sauvegarde traitée et déployée avec succès !", "success");
+      showToast("Save processed and deployed successfully!", "success");
       loadLocalSaves(); // Refresh local list
     } catch (err: any) {
       errorMsg = err.toString();
-      showToast("Échec de l'application: " + err, "error");
+      showToast("Application failed: " + err, "error");
     } finally {
       applyingSwap = false;
     }
@@ -320,10 +320,10 @@
   }
 
   function formatTime(timestamp: number) {
-    if (timestamp === 0) return "Inconnue";
-    return new Date(timestamp * 1000).toLocaleString('fr-FR', {
+    if (timestamp === 0) return "Unknown";
+    return new Date(timestamp * 1000).toLocaleString('en-US', {
       day: '2-digit',
-      month: '2-digit',
+      month: 'short',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
@@ -352,7 +352,7 @@
       </div>
       <h1>Palworld Save Rescue <span class="version-tag">v0.1.2-hotfix</span></h1>
     </div>
-    <p class="subtitle">Utilitaire premium pour le transfert et le swap de sauvegardes coop locales</p>
+    <p class="subtitle">Premium utility for local co-op & dedicated server save transfers and swaps</p>
   </header>
 
   <!-- Navigation Tab Bar -->
@@ -364,7 +364,7 @@
       <svg class="tab-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
       </svg>
-      Exporter localement
+      Export Locally
     </button>
     <button 
       class:active={activeTab === 'import'} 
@@ -373,7 +373,7 @@
       <svg class="tab-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.656 48.656 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l-3 3m3-3l3 3" />
       </svg>
-      Importer & Remapper (Save Swap)
+      Import & Swap Saves
     </button>
   </div>
 
@@ -382,29 +382,29 @@
     {#if activeTab === 'export'}
       <div class="content-card">
         <div class="card-header">
-          <h2>Mondes de jeu locaux détectés</h2>
+          <h2>Detected Local Game Worlds</h2>
           <button class="btn btn-secondary" onclick={loadLocalSaves} disabled={loadingLocal}>
-            {#if loadingLocal}Actualisation...{:else}🔄 Actualiser{/if}
+            {#if loadingLocal}Refreshing...{:else}🔄 Refresh{/if}
           </button>
         </div>
 
         <p class="description">
-          L'application détecte automatiquement les mondes créés sur ce PC dans le dossier officiel de Palworld.
-          Sélectionnez un monde pour l'archiver dans un fichier <code>.zip</code>.
+          The application automatically detects game worlds created on this PC in Palworld's official save directory.
+          Select a world to archive it into a <code>.zip</code> file.
         </p>
 
         {#if loadingLocal}
           <div class="loader-container">
             <div class="spinner"></div>
-            <p>Recherche des sauvegardes en cours...</p>
+            <p>Searching for local saves...</p>
           </div>
         {:else if localSaves.length === 0}
           <div class="empty-state">
             <svg class="empty-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
             </svg>
-            <p>Aucune sauvegarde locale valide n'a été détectée dans le dossier <code>%localappdata%\Pal\Saved\SaveGames</code>.</p>
-            <p class="hint">Lancez le jeu et créez un monde coop local avant de l'exporter.</p>
+            <p>No valid local save was detected in <code>%localappdata%\Pal\Saved\SaveGames</code>.</p>
+            <p class="hint">Launch the game and create a local co-op world before exporting it.</p>
           </div>
         {:else}
           <div class="save-list">
@@ -418,16 +418,16 @@
                     <h3>{save.world_name}</h3>
                   </div>
                   <div class="meta-grid">
-                    <span><strong>GUID du Monde:</strong> <code>{save.folder_name}</code></span>
+                    <span><strong>World GUID:</strong> <code>{save.folder_name}</code></span>
                     <span><strong>Steam ID:</strong> <code>{save.steam_id}</code></span>
-                    <span><strong>Dernière partie:</strong> {formatTime(save.last_modified)}</span>
+                    <span><strong>Last Played:</strong> {formatTime(save.last_modified)}</span>
                   </div>
                 </div>
                 <button class="btn btn-primary" onclick={() => handleExportSave(save)}>
                   <svg class="btn-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width: 16px; height: 16px; margin-right: 4px;">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
                   </svg>
-                  Exporter en ZIP
+                  Export as ZIP
                 </button>
               </div>
             {/each}
@@ -441,47 +441,47 @@
         <div class="wizard-stepper">
           <div class="step-indicator" class:completed={currentStep > 1} class:active={currentStep === 1}>
             <span class="step-num">1</span>
-            <span class="step-label">Charger le ZIP</span>
+            <span class="step-label">Load ZIP</span>
           </div>
           <div class="step-line" class:filled={currentStep > 1}></div>
           <div class="step-indicator" class:completed={currentStep > 2} class:active={currentStep === 2}>
             <span class="step-num">2</span>
-            <span class="step-label">Configurer le Swap</span>
+            <span class="step-label">Configure Swap</span>
           </div>
           <div class="step-line" class:filled={currentStep > 2}></div>
           <div class="step-indicator" class:completed={swapSuccess} class:active={currentStep === 3}>
             <span class="step-num">3</span>
-            <span class="step-label">Succès</span>
+            <span class="step-label">Success</span>
           </div>
         </div>
 
         <!-- STEP 1: LOAD ZIP -->
         {#if currentStep === 1}
           <div class="wizard-step">
-            <h3>Étape 1 : Sélectionnez l'archive ZIP à importer</h3>
+            <h3>Step 1: Select the ZIP Save Archive to Import</h3>
             <p class="description">
-              Cette archive doit provenir du PC de l'ancien hôte du jeu. L'application va y analyser les fichiers de joueurs
-              pour identifier leurs GUIDs et pseudos.
+              This archive must come from the previous host's PC. The application will analyze player save files
+              to identify their GUIDs and nicknames.
             </p>
 
             {#if scanningZip}
               <div class="loader-container">
                 <div class="spinner animate-pulse"></div>
-                <p>Décompression temporaire et scan des fichiers joueurs en cours...</p>
-                <span class="small-sub text-slate-400">Cette étape convertit les saves joueurs en JSON via uesave.</span>
+                <p>Decompressing and scanning player save files...</p>
+                <span class="small-sub text-slate-400">This step analyzes player save files via uesave.</span>
               </div>
             {:else}
               <div class="drop-zone" onclick={handlePickZip}>
                 <svg class="drop-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 012.008 1.24l.885 1.77a2.25 2.25 0 002.007 1.24h1.98a2.25 2.25 0 002.007-1.24l.885-1.77a2.25 2.25 0 012.007-1.24h3.86m-18 0h18M2.25 13.5l1.631-8.156A2.25 2.25 0 016.084 3.75h11.832a2.25 2.25 0 012.203 1.594L21.75 13.5m-19.5 0v5.25c0 1.243 1.007 2.25 2.25 2.25h13.5c1.243 0 2.25-1.007 2.25-2.25v-5.25" />
                 </svg>
-                <span class="drop-title">Cliquez pour parcourir et charger le fichier ZIP</span>
-                <span class="drop-subtitle">Extension .zip uniquement</span>
+                <span class="drop-title">Click to browse and load the ZIP file</span>
+                <span class="drop-subtitle">.zip format only</span>
               </div>
 
               {#if errorMsg}
                 <div class="error-banner">
-                  <h4>Erreur lors de l'analyse :</h4>
+                  <h4>Analysis Error:</h4>
                   <pre>{errorMsg}</pre>
                 </div>
               {/if}
@@ -491,26 +491,26 @@
         <!-- STEP 2: CONFIGURE SWAP MAPPING -->
         {:else if currentStep === 2}
           <div class="wizard-step">
-            <h3>Étape 2 : Configurer le Mapping et la Gestion des Joueurs</h3>
+            <h3>Step 2: Configure Player Mapping & Management</h3>
             <p class="description">
-              Gérez les identifiants de chaque joueur pour la migration. Vous pouvez également cloner la progression d'un joueur existant vers un nouveau compte ou préparer la sauvegarde pour un serveur dédié.
+              Manage identifiers for each player for migration. You can also clone progress from an existing player to a new account or prepare the save for a dedicated server.
             </p>
 
             <div class="swap-form">
               <!-- Player Management Grid -->
               <div class="player-management-section">
-                <h4>👥 Profils des joueurs détectés dans la sauvegarde</h4>
+                <h4>👥 Player Profiles Detected in Save</h4>
                 <p class="section-help" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-                  Configurez le remappage individuel ou dupliquez les données d'un joueur pour les associer à un nouveau compte.
+                  Configure individual remapping or duplicate player data to assign it to a new account.
                 </p>
                 
                 <div class="table-wrapper" style="overflow-x: auto; margin-bottom: 2rem;">
                   <table class="players-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
                     <thead>
                       <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted);">
-                        <th style="padding: 0.75rem;">Joueur Source</th>
+                        <th style="padding: 0.75rem;">Source Player</th>
                         <th style="padding: 0.75rem;">Action</th>
-                        <th style="padding: 0.75rem;">Cible (Destination)</th>
+                        <th style="padding: 0.75rem;">Target (Destination)</th>
                         <th style="padding: 0.75rem; text-align: center;">Actions</th>
                       </tr>
                     </thead>
@@ -521,31 +521,31 @@
                             <div class="player-source-info" style="display: flex; flex-direction: column; gap: 0.2rem;">
                               <span class="player-name" style="font-weight: 600; color: #ffffff;">{row.source_name}</span>
                               <span class="player-guid-badge" style="font-size: 0.75rem; color: var(--text-muted);" title={row.source_guid}>
-                                {row.source_guid === '00000000000000000000000000000001' ? '🛡️ HÔTE COOP' : `ID: ${row.source_guid.substring(0, 10)}...`}
+                                {row.source_guid === '00000000000000000000000000000001' ? '🛡️ CO-OP HOST' : `ID: ${row.source_guid.substring(0, 10)}...`}
                               </span>
                             </div>
                           </td>
                           <td style="padding: 0.75rem; vertical-align: middle;">
                             <div class="select-wrapper select-small" style="max-width: 150px;">
                               <select bind:value={row.action}>
-                                <option value="keep">Conserver</option>
-                                <option value="remap">Remapper</option>
-                                <option value="duplicate">Dupliquer (Cloner)</option>
-                                <option value="delete">Ne pas importer</option>
+                                <option value="keep">Keep Original</option>
+                                <option value="remap">Remap</option>
+                                <option value="duplicate">Duplicate (Clone)</option>
+                                <option value="delete">Do Not Import</option>
                               </select>
                             </div>
                           </td>
                           <td style="padding: 0.75rem; vertical-align: middle;">
                             {#if row.action === 'keep'}
-                              <span class="muted-text" style="color: var(--text-muted); font-style: italic;">Conserver le GUID d'origine</span>
+                              <span class="muted-text" style="color: var(--text-muted); font-style: italic;">Keep original GUID</span>
                             {:else if row.action === 'delete'}
-                              <span class="error-text" style="color: var(--error); font-weight: 500;">Sera supprimé de l'import</span>
+                              <span class="error-text" style="color: var(--error); font-weight: 500;">Excluded from import</span>
                             {:else}
                               <div class="target-config-block" style="display: flex; flex-direction: column; gap: 0.4rem;">
                                 <div class="target-type-toggle" style="display: flex; gap: 0.8rem; font-size: 0.8rem; color: var(--text-muted);">
                                   <label class="radio-small" style="display: flex; align-items: center; gap: 0.2rem; cursor: pointer;">
                                     <input type="radio" value="list" bind:group={row.target_input_type} />
-                                    Liste
+                                    Player List
                                   </label>
                                   <label class="radio-small" style="display: flex; align-items: center; gap: 0.2rem; cursor: pointer;">
                                     <input type="radio" value="steamid" bind:group={row.target_input_type} />
@@ -553,14 +553,14 @@
                                   </label>
                                   <label class="radio-small" style="display: flex; align-items: center; gap: 0.2rem; cursor: pointer;">
                                     <input type="radio" value="guid" bind:group={row.target_input_type} />
-                                    GUID
+                                    Custom GUID
                                   </label>
                                 </div>
 
                                 {#if row.target_input_type === 'list'}
                                   <div class="select-wrapper select-small">
                                     <select bind:value={row.target_guid}>
-                                      <option value="">-- Choisir un joueur local --</option>
+                                      <option value="">-- Select a local player --</option>
                                       {#each scanResult.players.filter((p: any) => p.guid !== '00000000000000000000000000000001') as p}
                                         <option value={p.guid}>{p.nickname} ({p.guid.substring(0, 8)}...)</option>
                                       {/each}
@@ -575,7 +575,7 @@
                                     bind:value={row.steamid_input} 
                                   />
                                   {#if row.steamid_input && !/^\d{17}$/.test(row.steamid_input)}
-                                    <span class="help-error" style="font-size: 0.75rem; color: var(--error);">Doit contenir 17 chiffres</span>
+                                    <span class="help-error" style="font-size: 0.75rem; color: var(--error);">Must be 17 digits</span>
                                   {/if}
                                 {:else}
                                   <input 
@@ -589,7 +589,7 @@
                                 
                                 {#if getEffectiveTargetGuid(row)}
                                   <div class="effective-guid-display" style="font-size: 0.75rem; color: var(--text-code); font-family: monospace;">
-                                    <span>➔ GUID calculé : {getEffectiveTargetGuid(row)}</span>
+                                    <span>➔ Calculated GUID: {getEffectiveTargetGuid(row)}</span>
                                   </div>
                                 {/if}
                               </div>
@@ -601,20 +601,20 @@
                                 type="button"
                                 class="btn btn-secondary" 
                                 style="padding: 0.3rem 0.6rem; font-size: 0.8rem;"
-                                title="Dupliquer / Cloner la progression de ce joueur" 
+                                title="Duplicate / Clone this player's progress" 
                                 onclick={() => duplicateRow(row)}
                               >
-                                👥 Cloner
+                                👥 Clone
                               </button>
                               {#if row.is_duplicate}
                                 <button 
                                   type="button"
                                   class="btn btn-secondary" 
                                   style="padding: 0.3rem 0.6rem; font-size: 0.8rem; background-color: #7f1d1d; border-color: #991b1b;"
-                                  title="Supprimer cette copie" 
+                                  title="Remove this clone" 
                                   onclick={() => removeRow(index)}
                                 >
-                                  ❌ Supprimer
+                                  ❌ Delete
                                 </button>
                               {/if}
                             </div>
@@ -630,25 +630,25 @@
 
               <!-- Destination Configuration -->
               <div class="form-group">
-                <label>💾 Où stocker la sauvegarde importée ?</label>
+                <label>💾 Destination Save Location</label>
                 <div class="radio-group" style="display: flex; flex-direction: column; gap: 0.6rem; margin: 0.5rem 0;">
                   <label class="radio-label">
                     <input type="radio" name="saveMode" value="overwrite" bind:group={targetSaveMode} />
-                    Écraser un monde local existant sur ce PC
+                    Overwrite an existing local world on this PC
                   </label>
                   <label class="radio-label">
                     <input type="radio" name="saveMode" value="create" bind:group={targetSaveMode} />
-                    Créer un nouveau monde local sur ce PC
+                    Create a new local world on this PC
                   </label>
                   <label class="radio-label">
                     <input type="radio" name="saveMode" value="server_export" bind:group={targetSaveMode} />
-                    Préparer un dossier prêt à déposer sur un Serveur Dédié (Multiplayer)
+                    Prepare folder ready to deploy on a Dedicated Server (Multiplayer)
                   </label>
                 </div>
 
                 {#if targetSaveMode === 'overwrite'}
                   {#if localSaves.length === 0}
-                    <p class="warning-text">Aucun monde local détecté. Veuillez choisir "Créer un nouveau monde" ou "Exporter pour Serveur".</p>
+                    <p class="warning-text">No local world detected. Please choose "Create a new world" or "Prepare for Dedicated Server".</p>
                   {:else}
                     <div class="select-wrapper">
                       <select bind:value={selectedLocalIndex}>
@@ -661,29 +661,29 @@
                 {:else if targetSaveMode === 'create'}
                   <div class="manual-destination">
                     <div class="input-pair">
-                      <label for="destSteamId">Dossier SteamID (Votre AccountID Steam)</label>
-                      <input type="text" id="destSteamId" placeholder="ex: 76561198031234567" bind:value={targetSteamId} />
+                      <label for="destSteamId">SteamID Folder (Your Steam AccountID)</label>
+                      <input type="text" id="destSteamId" placeholder="e.g.: 76561198031234567" bind:value={targetSteamId} />
                     </div>
                     <div class="input-pair">
-                      <label for="destWorld">GUID du Nouveau Monde</label>
+                      <label for="destWorld">New World GUID</label>
                       <div class="with-action">
-                        <input type="text" id="destWorld" placeholder="GUID du monde" bind:value={targetWorldGuid} />
-                        <button class="btn btn-secondary" onclick={() => targetWorldGuid = generateRandomGuid().replace(/-/g, "")}>Générer</button>
+                        <input type="text" id="destWorld" placeholder="World GUID" bind:value={targetWorldGuid} />
+                        <button class="btn btn-secondary" onclick={() => targetWorldGuid = generateRandomGuid().replace(/-/g, "")}>Generate</button>
                       </div>
                     </div>
                   </div>
                 {:else}
                   <div class="server-export-destination" style="display: flex; flex-direction: column; gap: 0.8rem; background: rgba(0,0,0,0.15); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-color);">
                     <div class="input-pair">
-                      <label>Dossier de destination (Où enregistrer les fichiers du serveur)</label>
+                      <label>Destination Folder (Where to save server files)</label>
                       <div class="with-action">
-                        <input type="text" readonly placeholder="Sélectionner le dossier cible..." bind:value={serverExportPath} style="background-color: #0f172a;" />
-                        <button class="btn btn-secondary" onclick={handlePickServerExportDir}>Parcourir...</button>
+                        <input type="text" readonly placeholder="Select target folder..." bind:value={serverExportPath} style="background-color: #0f172a;" />
+                        <button class="btn btn-secondary" onclick={handlePickServerExportDir}>Browse...</button>
                       </div>
                     </div>
                     <div class="input-pair">
-                      <label for="destWorldServer">GUID du Monde sur le serveur (Conserver par défaut)</label>
-                      <input type="text" id="destWorldServer" placeholder="Laissez vide pour conserver le GUID d'origine du monde" bind:value={targetWorldGuid} />
+                      <label for="destWorldServer">World GUID on Server (Keep original by default)</label>
+                      <input type="text" id="destWorldServer" placeholder="Leave empty to keep original world GUID" bind:value={targetWorldGuid} />
                     </div>
                   </div>
                 {/if}
@@ -692,20 +692,20 @@
 
             {#if errorMsg}
               <div class="error-banner">
-                <h4>Échec de l'application :</h4>
+                <h4>Application Failed:</h4>
                 <pre>{errorMsg}</pre>
               </div>
             {/if}
 
             <div class="action-buttons">
               <button class="btn btn-secondary" onclick={resetWizard} disabled={applyingSwap}>
-                Annuler
+                Cancel
               </button>
               <button class="btn btn-primary btn-large" onclick={handleApplyRemap} disabled={applyingSwap}>
                 {#if applyingSwap}
-                  <span class="spinner-small"></span> Remappage en cours...
+                  <span class="spinner-small"></span> Remapping in progress...
                 {:else}
-                  🔄 Appliquer la configuration & Importer
+                  🔄 Apply Configuration & Import
                 {/if}
               </button>
             </div>
@@ -716,49 +716,49 @@
           <div class="wizard-step success-step">
             <div class="success-header">
               <span class="success-badge">✓</span>
-              <h3>Le traitement a été appliqué avec succès !</h3>
-              <p>Les fichiers de sauvegarde ont été remappés et déployés conformément à votre configuration.</p>
+              <h3>Migration Process Completed Successfully!</h3>
+              <p>Save files have been remapped and deployed according to your configuration.</p>
             </div>
  
             <div class="summary-details" style="text-align: left; background: rgba(0,0,0,0.15); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;">
               {#if targetSaveMode === 'server_export'}
                 <div class="summary-row" style="display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem;">
-                  <strong>Mode d'importation :</strong>
-                  <span style="color: var(--text-muted);">Exportation pour Serveur Dédié (Multiplayer)</span>
+                  <strong>Import Mode:</strong>
+                  <span style="color: var(--text-muted);">Dedicated Server Export (Multiplayer)</span>
                 </div>
                 <div class="summary-row" style="display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem;">
-                  <strong>Dossier du monde pour le serveur :</strong>
+                  <strong>Server World Folder:</strong>
                   <span class="path-display" style="word-break: break-all; color: var(--text-code); font-family: monospace;">{finalPath}</span>
                 </div>
               {:else}
                 <div class="summary-row" style="display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem;">
-                  <strong>Mode d'importation :</strong>
-                  <span style="color: var(--text-muted);">Sauvegarde locale coop ({targetSaveMode === 'overwrite' ? 'Écrasement' : 'Création'})</span>
+                  <strong>Import Mode:</strong>
+                  <span style="color: var(--text-muted);">Local Co-op Save ({targetSaveMode === 'overwrite' ? 'Overwrite' : 'Create'})</span>
                 </div>
                 <div class="summary-row" style="display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem;">
-                  <strong>Sauvegarde finale déployée :</strong>
+                  <strong>Final Deployed Save:</strong>
                   <span class="path-display" style="word-break: break-all; color: var(--text-code); font-family: monospace;">{finalPath}</span>
                 </div>
                 {#if backupPath}
                   <div class="summary-row" style="display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem;">
-                    <strong>Sauvegarde de sécurité (Backup) créée :</strong>
+                    <strong>Security Backup Created:</strong>
                     <span class="path-display" style="word-break: break-all; color: var(--text-muted); font-size: 0.85rem;">{backupPath}</span>
                   </div>
                 {/if}
               {/if}
               
               <div class="summary-row" style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
-                <strong>Modifications des profils joueurs effectuées :</strong>
+                <strong>Player Profile Changes Applied:</strong>
                 <ul style="margin: 0.3rem 0 0 1.2rem; padding: 0; font-size: 0.85rem; color: var(--text-muted); list-style-type: disc; display: flex; flex-direction: column; gap: 0.3rem;">
                   {#each mappings as row}
                     {#if row.action === 'remap'}
-                      <li>Remappage : <strong>{row.source_name}</strong> ➔ <code>{getEffectiveTargetGuid(row).substring(0, 16)}...</code></li>
+                      <li>Remapped: <strong>{row.source_name}</strong> ➔ <code>{getEffectiveTargetGuid(row).substring(0, 16)}...</code></li>
                     {:else if row.action === 'duplicate'}
-                      <li>Clonage/Copie : <strong>{row.source_name}</strong> ➔ <code>{getEffectiveTargetGuid(row).substring(0, 16)}...</code></li>
+                      <li>Cloned/Copied: <strong>{row.source_name}</strong> ➔ <code>{getEffectiveTargetGuid(row).substring(0, 16)}...</code></li>
                     {:else if row.action === 'delete'}
-                      <li>Suppression : <strong>{row.source_name}</strong> (non importé)</li>
+                      <li>Excluded: <strong>{row.source_name}</strong> (not imported)</li>
                     {:else}
-                      <li>Préservé : <strong>{row.source_name}</strong> (GUID d'origine)</li>
+                      <li>Preserved: <strong>{row.source_name}</strong> (original GUID)</li>
                     {/if}
                   {/each}
                 </ul>
@@ -767,14 +767,14 @@
  
             <div class="notice-info" style="background-color: rgba(37, 99, 235, 0.05); border-left: 4px solid var(--accent); padding: 1rem; border-radius: 0 8px 8px 0; text-align: left; font-size: 0.85rem; line-height: 1.5; margin-bottom: 2rem;">
               {#if targetSaveMode === 'server_export'}
-                💡 <strong>Que faire maintenant ?</strong> Déposez simplement le dossier généré (portant le GUID du monde) dans le répertoire <code>SaveGames/0/</code> de votre serveur dédié Palworld. Les joueurs rejoignant le serveur avec leur compte Steam respectif retrouveront automatiquement leur personnage, inventaire et niveau !
+                💡 <strong>What to do next?</strong> Simply upload the generated world folder (named with the world GUID) into the <code>SaveGames/0/</code> directory of your Palworld dedicated server. Players joining the server with their respective Steam accounts will automatically recover their character, inventory, and level!
               {:else}
-                💡 <strong>Que faire maintenant ?</strong> Lancez simplement Palworld sur ce PC et chargez le monde correspondant. Les joueurs se connectant en coop locale récupéreront leur personnage et leur progression exactement là où ils s'étaient arrêtés.
+                💡 <strong>What to do next?</strong> Simply launch Palworld on this PC and load the corresponding world. Players joining in local co-op will recover their character and progress right where they left off.
               {/if}
             </div>
  
             <button class="btn btn-primary" onclick={resetWizard}>
-              Faire un autre import
+              Perform Another Import
             </button>
           </div>
         {/if}
