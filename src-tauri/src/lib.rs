@@ -646,9 +646,7 @@ fn apply_remap(
     } else {
         for m in mappings.iter() {
             if (m.action == "remap" || m.action == "keep") && m.source_guid != m.target_guid {
-                if let (Ok(src_b), Ok(tgt_b)) = (guid_to_bytes(&m.source_guid), guid_to_bytes(&m.target_guid)) {
-                    replace_bytes(&mut level_gvas, &src_b, &tgt_b);
-                }
+                let _ = replace_bytes_safe(&mut level_gvas, &m.source_guid, &m.target_guid);
             }
         }
         level_gvas
@@ -682,24 +680,12 @@ fn apply_remap(
         
         let p_bytes = std::fs::read(&src_sav_path)
             .map_err(|e| format!("Failed to read player save ({}): {}", src_file_name, e))?;
-        let (p_gvas, p_save_type, p_magic) = save_file::decompress_sav(&p_bytes)
+        let (mut p_gvas, p_save_type, p_magic) = save_file::decompress_sav(&p_bytes)
             .map_err(|e| format!("Decompression of player save failed: {}", e))?;
-        let p_json = gvas_to_json(&uesave_path, &p_gvas)
-            .map_err(|e| format!("JSON conversion of player save failed: {}", e))?;
             
-        let src_dash = to_dash(&m.source_guid);
-        let src_nodash = to_nodash(&m.source_guid);
-        let tgt_dash = to_dash(&m.target_guid);
-        let tgt_nodash = to_nodash(&m.target_guid);
+        let _ = replace_bytes_safe(&mut p_gvas, &m.source_guid, &m.target_guid);
         
-        let mut p_modified = p_json.replace(&src_dash, &tgt_dash);
-        p_modified = p_modified.replace(&src_dash.to_uppercase(), &tgt_dash);
-        p_modified = p_modified.replace(&src_nodash, &tgt_nodash);
-        p_modified = p_modified.replace(&src_nodash.to_uppercase(), &tgt_nodash);
-        
-        let p_modified_gvas = json_to_gvas(&uesave_path, &p_modified)
-            .map_err(|e| format!("GVAS conversion of modified player save failed: {}", e))?;
-        let p_final_bytes = save_file::compress_sav(&p_modified_gvas, p_save_type, &p_magic)
+        let p_final_bytes = save_file::compress_sav(&p_gvas, p_save_type, &p_magic)
             .map_err(|e| format!("Re-compression of player save failed: {}", e))?;
             
         let tgt_file_name = format!("{}.sav", to_nodash(&m.target_guid));
@@ -821,16 +807,46 @@ fn guid_to_bytes(guid_str: &str) -> Result<[u8; 16], String> {
     Ok(bytes)
 }
 
-fn replace_bytes(data: &mut Vec<u8>, from: &[u8], to: &[u8]) {
-    if from.is_empty() || from.len() != to.len() || data.len() < from.len() {
-        return;
+fn replace_bytes_safe(data: &mut Vec<u8>, from_guid: &str, to_guid: &str) -> Result<(), String> {
+    let from_b = guid_to_bytes(from_guid)?;
+    let to_b = guid_to_bytes(to_guid)?;
+    if from_b == to_b || data.len() < 16 {
+        return Ok(());
     }
-    let len = from.len();
-    for i in 0..=(data.len() - len) {
-        if &data[i..i + len] == from {
-            data[i..i + len].copy_from_slice(to);
+
+    let is_coop_host = from_guid.replace('-', "").trim_start_matches('0') == "1";
+
+    let len = 16;
+    let mut i = 0;
+    while i <= data.len().saturating_sub(len) {
+        if &data[i..i + len] == from_b {
+            let mut should_replace = true;
+            if is_coop_host {
+                // Check preceding 120 bytes for GVAS property context
+                let start = if i >= 120 { i - 120 } else { 0 };
+                let context = &data[start..i];
+                let keywords: [&[u8]; 9] = [
+                    b"PlayerUId",
+                    b"IndividualId",
+                    b"admin_player_uid",
+                    b"players",
+                    b"CharacterSaveParameterMap",
+                    b"Key",
+                    b"Value",
+                    b"Guid",
+                    b"StructProperty",
+                ];
+                should_replace = keywords.iter().any(|kw| context.windows(kw.len()).any(|w| w == *kw));
+            }
+            if should_replace {
+                data[i..i + len].copy_from_slice(&to_b);
+                i += len;
+                continue;
+            }
         }
+        i += 1;
     }
+    Ok(())
 }
 
 #[tauri::command]
